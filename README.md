@@ -398,15 +398,6 @@ Browser integration tests run in an isolated environment using PostgreSQL, witho
 - Variant D is enabled on submission; the short-gap and retained correction assumptions above apply. Variants A, B and C remain disabled.
 - Docker Compose provides a local deployment environment. Production deployment requires secure credentials and HTTPS configuration.
 
-Additional assumptions are documented in [Assumptions](docs/assumptions.md).
-
-## Documentation
-
-- [System Architecture](docs/architecture.md)
-- [Database Design](docs/database.md)
-- [API Documentation](docs/api.md)
-- [Assumptions](docs/assumptions.md)
-- [Panel Demonstration Guide](docs/panel-demo.md)
 
 ## Stop the Application
 
