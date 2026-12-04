@@ -1,6 +1,8 @@
+from datetime import timedelta
 import pytest
+from django.utils import timezone
 from apps.rfi.minimum import MIN_RFI_LENGTH
-from apps.rfi.models import Reservation, Revision
+from apps.rfi.models import ApprovedSegment, Reservation, Revision
 from apps.rfi.services.drafts import edit_draft
 
 pytestmark = pytest.mark.django_db
@@ -56,3 +58,27 @@ def test_invalid_short_ranges_keep_base_validation(world, client_for, start, end
     response = client_for(world.contractor).post("/api/v1/rfis/", {
         "package": world.package.id, "layer": world.layers[0].id, "start": start, "end": end})
     assert response.status_code == 400 and not Revision.objects.exists()
+
+
+def test_exact_50_metre_demo_gap_can_be_approved(world, make_rfi, client_for):
+    make_rfi(12000, 12200, status="APPROVED")
+    make_rfi(12250, 12450, status="APPROVED")
+    contractor = client_for(world.contractor)
+    engineer = client_for(world.engineer)
+    data = contractor.post("/api/v1/rfis/", {"package": world.package.id, "layer": world.layers[0].id,
+        "start": "12+200", "end": "12+250"}, format="json")
+    assert data.status_code == 201
+    row = data.data
+    actions = [(contractor, "submit", {}, "SUBMITTED"),
+        (engineer, "schedule", {"scheduled_at": (timezone.now() + timedelta(days=1)).isoformat()}, "SCHEDULED"),
+        (engineer, "inspect", {"notes": "Gap inspection passed"}, "INSPECTED"),
+        (engineer, "approve", {}, "APPROVED")]
+    for client, action, values, status in actions:
+        response = client.post(f"/api/v1/rfis/{row['id']}/{action}/", {"version": row["version"], **values}, format="json")
+        assert response.status_code == 200, response.data
+        row = response.data
+        assert row["status"] == status
+    segment = ApprovedSegment.objects.get(reservation__revision_id=row["id"])
+    assert (segment.reservation.start, segment.reservation.end) == (12200, 12250)
+    progress = engineer.get("/api/v1/progress/layers/", {"package": world.package.id, "layer": world.layers[0].id})
+    assert progress.data["results"][0]["actual_metres"] == 450

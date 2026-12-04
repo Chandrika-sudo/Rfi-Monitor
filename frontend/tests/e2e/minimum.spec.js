@@ -1,11 +1,13 @@
 import { test, expect } from '@playwright/test';
-import { backend, login, panels, rows, watch_console } from './helpers';
+import { backend, login, open_rfi, panels, rows, watch_console } from './helpers';
 
 test('Variant D rejects short and partial-gap requests and accepts exact 100m and complete 50m gaps', async ({ page, baseURL }) => {
   const errors = watch_console(page);
   const api = await backend(baseURL, 'contractor');
   const [panel] = await panels(api);
   const layer = (await rows(api, 'layers/')).find((row) => row.code === 'EMB');
+  const before = (await rows(api, 'progress/layers/', { package: panel.id, layer: layer.id }))[0].actual_metres;
+  let gap;
   await login(page, 'contractor');
   for (const [start, end, accepted] of [
     ['13+000', '13+075', false], ['13+000', '13+100', true],
@@ -29,6 +31,7 @@ test('Variant D rejects short and partial-gap requests and accepts exact 100m an
     if (accepted) {
       await expect(page.getByRole('dialog')).not.toBeVisible();
       expect((await (await api.get(`rfis/${id}/`)).json()).status).toBe('SUBMITTED');
+      if (start === '12+200') gap = await (await api.get(`rfis/${id}/`)).json();
     } else {
       const data = await response.json();
       expect(data.error.code).toBe('minimum_length');
@@ -37,6 +40,24 @@ test('Variant D rejects short and partial-gap requests and accepts exact 100m an
       await page.getByRole('button', { name: 'Cancel', exact: true }).click();
     }
   }
+  await page.getByRole('button', { name: 'Logout', exact: true }).click();
+  await login(page, 'engineer1');
+  await open_rfi(page, gap);
+  await page.getByRole('button', { name: 'Schedule inspection', exact: true }).click();
+  await page.getByLabel('Inspection date and time').fill(new Date(Date.now() + 172800000).toISOString().slice(0, 16));
+  await page.getByRole('dialog').getByRole('button', { name: 'Schedule inspection', exact: true }).click();
+  await page.getByRole('button', { name: 'Record inspection', exact: true }).click();
+  await page.getByLabel('Inspection observations').fill('Complete 50 metre gap inspected');
+  await page.getByRole('button', { name: 'Mark as inspected', exact: true }).click();
+  await page.getByRole('button', { name: 'Approve RFI', exact: true }).click();
+  const approval = page.waitForResponse((response) => response.url().endsWith(`/rfis/${gap.id}/approve/`));
+  await page.getByRole('dialog').getByRole('button', { name: 'Approve RFI', exact: true }).click();
+  expect((await approval).status()).toBe(200);
+  await expect(page.getByRole('dialog')).not.toBeVisible();
+  const approved = await (await api.get(`rfis/${gap.id}/`)).json();
+  expect(approved).toMatchObject({ status: 'APPROVED', start: 12200, end: 12250 });
+  const progress = (await rows(api, 'progress/layers/', { package: panel.id, layer: layer.id }))[0];
+  expect(progress.actual_metres - before).toBe(50);
   expect(errors).toEqual([]);
   await api.dispose();
 });
