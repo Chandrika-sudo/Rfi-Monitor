@@ -1,0 +1,7 @@
+FROM mcr.microsoft.com/playwright:v1.64.1-noble
+WORKDIR /app
+COPY package*.json ./
+RUN npm ci
+COPY . .
+ENV APP_URL=http://frontend
+CMD ["sh", "-c", "npm run check && npm test && npx playwright test"]

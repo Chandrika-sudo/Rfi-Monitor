@@ -1,0 +1,48 @@
+name: infratrack-e2e
+services:
+  db:
+    ports: !reset []
+    environment:
+      POSTGRES_DB: rfi_e2e
+      POSTGRES_USER: rfi_e2e
+      POSTGRES_PASSWORD: isolated-e2e-password
+  backend:
+    ports: !reset []
+    environment: &test_environment
+      SECRET_KEY: isolated-e2e-secret-longer-than-thirty-two-characters
+      POSTGRES_DB: rfi_e2e
+      POSTGRES_USER: rfi_e2e
+      POSTGRES_PASSWORD: isolated-e2e-password
+      DB_HOST: db
+      DB_PORT: 5432
+      E2E_WORKSPACE: "1"
+      SEED_DEMO: "1"
+      DEMO_PASSWORD: RoadDemo!2026
+      SECURE_SSL_REDIRECT: "0"
+      SECURE_COOKIES: "0"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/schema/', timeout=5)"]
+      interval: 3s
+      timeout: 8s
+      retries: 30
+  frontend:
+    ports: !reset []
+  e2e-setup:
+    build: ./backend
+    environment: *test_environment
+    entrypoint: ["python", "manage.py"]
+    command: ["prepare_e2e"]
+    depends_on:
+      backend:
+        condition: service_healthy
+  frontend-tests:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile.tests
+    environment:
+      APP_URL: http://frontend
+      DEMO_PASSWORD: RoadDemo!2026
+    depends_on:
+      - frontend
+    init: true
+    ipc: host

@@ -1,0 +1,12 @@
+.strip-scroll { overflow-x: auto; padding: 1rem 0; }
+.chainage-strip { display: block; width: 100%; min-width: 650px; }
+.chainage-strip text { font-size: 14px; fill: #42566a; font-family: inherit; }
+.chainage-strip rect[role="button"] { cursor: pointer; }
+.chainage-strip rect[role="button"]:hover, .chainage-strip rect[role="button"]:focus { stroke: #132537; stroke-width: 2; }
+.strip-legend { display: flex; flex-wrap: wrap; gap: 1.1rem; font-size: .875rem; padding: .85rem 1rem; border-bottom: 1px solid #dce2e7; }
+.strip-legend span { display: inline-flex; align-items: center; gap: .4rem; }
+.strip-legend i { width: 13px; height: 13px; display: inline-block; border: 1px solid #0002; }
+.strip-controls { display: flex; align-items: flex-end; flex-wrap: wrap; gap: .75rem; padding: 1rem; border-bottom: 1px solid #dce2e7; }
+.strip-controls .field { width: 150px; }
+.strip-hint { padding: 0 1rem 1rem; color: #526274; font-size: .875rem; }
+.partial-preview svg { width: 100%; height: 38px; margin: .5rem 0; }
