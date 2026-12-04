@@ -27,7 +27,7 @@ Engineer-approved subranges have no minimum size. **Implementation assumption:**
 | Data Visualization | Recharts, SVG |
 | Testing | Pytest, Vitest, Playwright |
 | Deployment | Docker Compose, Nginx, Gunicorn |
-| API Documentation | Swagger/OpenAPI |
+| API Documentation | Swagger |
 
 React provides a reusable component structure for the dashboards and interactive chainage view. Django handles authentication, permissions and business logic, while PostgreSQL provides range constraints and transactional locking for maintaining data integrity.
 
