@@ -6,7 +6,7 @@ The system enforces construction layer dependencies, prevents overlapping inspec
 
 Developed for Assignment 4 of the Rodic Full Stack Developer Case Study.
 
-**Selected Variant: D – Minimum RFI Length.** Variants A, B and C are not enabled.
+**Selected Variant: D – Minimum RFI Length.** 
 
 ## Variant D
 
